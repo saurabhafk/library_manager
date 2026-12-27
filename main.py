@@ -1,0 +1,70 @@
+# main.py
+from models import LibraryItem, Book, Magazine, DVD, Member
+
+# 0. Abstract class cannot be instantiated
+try:
+    LibraryItem("x", 1)
+except TypeError as e:
+    print("Cannot create a LibraryItem directly:", e)
+
+book = Book("Python 101", 1, "A. Rao")
+magazine = Magazine("Tech Monthly", 2, 42)
+dvd = DVD("The Matrix", 3, 136)
+
+alice = Member("Alice", 101)
+bob = Member("Bob", 102, max_items=1)
+
+# 1. Borrowing with error handling
+print("\n--- Borrowing ---")
+try:
+    alice.borrow(book)
+    print("Alice borrowed:", book.describe())
+    bob.borrow(book)  # should fail: already borrowed
+except ValueError as e:
+    print("Could not borrow:", e)
+
+# 2. Borrow-limit error and not-borrowed error, catching each
+try:
+    bob.borrow(magazine)
+    print("Bob borrowed:", magazine.describe())
+    bob.borrow(dvd)  # should fail: Bob's limit is 1
+except ValueError as e:
+    print("Could not borrow:", e)
+
+try:
+    alice.return_item(dvd)  # should fail: Alice never borrowed the DVD
+except ValueError as e:
+    print("Could not return:", e)
+
+print("Alice has:", alice.borrowed_titles())
+print("Bob has:", bob.borrowed_titles())
+
+print("\n--- Returning ---")
+try:
+    fee = alice.return_item(book, days_late=3)
+    print(f"Alice returned '{book.title}' 3 days late. Fee: Rs {fee}")
+    fee = bob.return_item(magazine)
+    print(f"Bob returned '{magazine.title}' on time. Fee: Rs {fee}")
+except ValueError as e:
+    print("Could not return:", e)
+
+print("Alice has:", alice.borrowed_titles())
+print("Bob has:", bob.borrowed_titles())
+
+# 3. Polymorphism: one loop, no type checks
+print("\n--- Late fees (polymorphism) ---")
+items = [book, magazine, dvd]
+for item in items:
+    print(item.describe(), "-> late fee for 3 days: Rs", item.late_fee(3))
+
+# 4. Class attribute shared by all objects
+print("\n--- Class attribute ---")
+print("Total items created:", Book.total_items)
+
+# 5. Encapsulation: the private attribute cannot be read from outside
+print("\n--- Encapsulation ---")
+try:
+    print(book.__available)
+except AttributeError as e:
+    print("AttributeError:", e)
+print(f"Is '{book.title}' available? {book.is_available()}")
