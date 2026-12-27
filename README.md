@@ -12,20 +12,18 @@ python3 main.py      # on Windows: python main.py
 
 - `models.py`: the abstract `LibraryItem` parent class, its children `Book`, `Magazine` and `DVD`, and the `Member` class.
 - `main.py`: a demo of every feature: borrowing, returning, error handling, late fees, the shared item counter and encapsulation.
+- `output.txt`: the full console output of the final run.
 
 ## Reflection
 
-> The deliverables section was not available when this was written. Replace the three
-> question headings below with the exact questions from the brief.
+### 1. Why is `LibraryItem` abstract, and what happens if `DVD` forgets to write `late_fee()`?
 
-### 1. Why are `__available` and `__borrowed` private, and what happens if you access them from outside?
+`LibraryItem` is abstract because a plain "item" has no daily rate, so it only exists to hold what books, magazines and DVDs share. Python refuses to create one directly (`LibraryItem("x", 1)` raises a `TypeError`). If `DVD` forgot to write `late_fee()`, creating a DVD would raise `TypeError: Can't instantiate abstract class DVD without an implementation for abstract method 'late_fee'`, so the mistake shows up straight away instead of as a wrong fee later.
 
-The two leading underscores make Python rename these attributes inside the class (to `_LibraryItem__available` and `_Member__borrowed`). Code outside the class that writes `item.__available` gets an `AttributeError`, which `main.py` shows. The only way to change availability is through `mark_borrowed()` and `mark_returned()`. The only way to change a member's list is through `borrow()` and `return_item()`. Those methods do the checks: a taken item cannot be borrowed again, a member cannot go over the limit, and nobody can return an item they never borrowed. If outside code could edit these values directly, it could skip the checks and leave the data inconsistent, for example an item marked available while it sits on a member's list. `borrowed_titles()` returns a new list of titles, so callers can read what a member has without getting the private list itself.
+### 2. What happens when you read `item.__available` from outside the class, and why do we use `is_available()` instead?
 
-### 2. How does the program show polymorphism?
+Reading it raises `AttributeError: 'Book' object has no attribute '__available'`. Python renames double-underscore attributes inside a class (to `_LibraryItem__available`), so outside code cannot reach them by that name. We use `is_available()` so other code can read the value but can only change it through `mark_borrowed()` and `mark_returned()`, and no outside code can make an item available while a member still has it.
 
-`Book`, `Magazine` and `DVD` each define their own `late_fee()` and `describe()`. In `main.py` one loop goes over a mixed list and calls `item.late_fee(3)` on each item. There is no `if` on the type. Python runs the right version for each object, so the fees come out as Rs 6, Rs 3 and Rs 15. Adding a new item type means writing one new class, and the loop stays the same.
+### 3. What is the difference between `LibraryItem.total_items` and `self.title`?
 
-### 3. Why is `LibraryItem` abstract, and what does `total_items` show?
-
-Every library item is a book, a magazine or a DVD. A plain "item" has no daily rate, so it makes no sense to create one. Marking `late_fee()` with `@abstractmethod` means Python refuses `LibraryItem("x", 1)` with a `TypeError`. It also forces every child class to supply its own fee rule, so no child can quietly forget it. The common parts (title, ID, availability) live in the parent, so each child adds only what is different about it. `total_items` is a class attribute: one value shared by every object, not one copy per object. Each constructor adds 1 to it through `LibraryItem.total_items`, so it counts every item created, of any type.
+`LibraryItem.total_items` is a class attribute: one value shared by every item, which counts how many items have been created (3 in the demo). `self.title` is an instance attribute: each object has its own copy, so the book, the magazine and the DVD each have a different title.
